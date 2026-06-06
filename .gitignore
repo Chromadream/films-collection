@@ -1,0 +1,11 @@
+# Generated files
+index.html
+sheets-website
+_site/
+
+# Go
+go.sum
+
+# OS
+.DS_Store
+Thumbs.db
