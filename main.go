@@ -427,7 +427,7 @@ var htmlTemplate = template.Must(template.New("page").Funcs(template.FuncMap{
 
 <header>
   <h1>Jon's films collection</h1>
-  {{if .Subheading}}<p><small>{{.Subheading}}</small></p>{{end}}
+  {{if .Subheading}}<blockquote>{{.Subheading}}</blockquote>{{end}}
 </header>
 
 <main>
