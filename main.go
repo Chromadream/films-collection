@@ -213,10 +213,13 @@ func isSummaryRow(name string) bool {
 // ---------------------------------------------------------------------------
 
 var othersRE = regexp.MustCompile(`(?i)^others\b`)
+var vsOCNRE = regexp.MustCompile(`(?i)^vinegar syndrome \(and ocn\)$`)
 var labelExtractRE = regexp.MustCompile(`(?i)(?:actual label|label)\s*:\s*(.+)$`)
+var partnerLabelRE = regexp.MustCompile(`(?i)partner\s*label\s*:\s*(.+)$`)
 
 func resolveOthersLabels(movies []Movie) {
 	for i := range movies {
+		// Handle "others (check notes for actual label)"
 		if othersRE.MatchString(movies[i].Label) {
 			for _, field := range []string{movies[i].Notes, movies[i].Notes2} {
 				matches := labelExtractRE.FindStringSubmatch(field)
@@ -229,6 +232,23 @@ func resolveOthersLabels(movies []Movie) {
 					break
 				}
 			}
+		}
+
+		// Handle "Vinegar Syndrome (and OCN)" → extract partner label from notes,
+		// otherwise just use "Vinegar Syndrome" (OCN is their publishing arm)
+		if vsOCNRE.MatchString(movies[i].Label) {
+			resolved := "Vinegar Syndrome"
+			for _, field := range []string{movies[i].Notes, movies[i].Notes2} {
+				matches := partnerLabelRE.FindStringSubmatch(field)
+				if len(matches) >= 2 {
+					resolved = strings.TrimSpace(matches[1])
+					// Remove trailing punctuation
+					resolved = strings.TrimRight(resolved, ".,;:!?")
+					break
+				}
+			}
+			log.Printf("  Resolved 'Vinegar Syndrome (and OCN)' → %q", resolved)
+			movies[i].Label = resolved
 		}
 	}
 }
@@ -361,11 +381,12 @@ var htmlTemplate = template.Must(template.New("page").Funcs(template.FuncMap{
     font-size: 1.4rem; font-weight: 700;
   }
   [data-donut-section] ul {
-    list-style: none; padding: 0;
+    list-style: none; padding: 0; border: none;
   }
   [data-donut-section] li {
     display: flex; align-items: center; gap: 0.5rem;
     margin-bottom: 0.5rem; font-size: 0.9rem;
+    border: none;
   }
 
   [data-bar-row] {
@@ -460,7 +481,7 @@ var htmlTemplate = template.Must(template.New("page").Funcs(template.FuncMap{
       <ul>
         <li><span style="display:inline-block;width:14px;height:14px;vertical-align:middle;margin-right:0.5rem;background:currentColor"></span> Watched: {{.Stats.Watched}} ({{printf "%.1f" .Stats.WatchedPct}}%)</li>
         <li><span style="display:inline-block;width:14px;height:14px;vertical-align:middle;margin-right:0.5rem;background:var(--donut-unwatched)"></span> Unwatched: {{.Stats.Unwatched}} ({{printf "%.1f" .Stats.UnwatchedPct}}%)</li>
-        {{if .Stats.InProgress}}<li><span style="display:inline-block;width:14px;height:14px;vertical-align:middle;margin-right:0.5rem;background:var(--donut-progress)"></span> In Progress: {{.Stats.InProgress}}</li>{{end}}
+        {{if .Stats.InProgress}}<li><span style="display:inline-block;width:14px;height:14px;vertical-align:middle;margin-right:0.5rem;background:var(--donut-progress)"></span> In Progress: {{.Stats.InProgress}} ({{printf "%.1f" .Stats.InProgressPct}}%)</li>{{end}}
       </ul>
     </figcaption>
   </figure>
