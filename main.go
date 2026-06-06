@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
@@ -583,6 +584,12 @@ func generateHTML(movies []Movie, stats Stats, outputPath string, subheading str
 		WatchedDeg:   watchedDeg,
 		InProgDeg:    inProgDeg,
 		UnwatchedDeg: 360.0,
+	}
+
+	if dir := filepath.Dir(outputPath); dir != "." {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return fmt.Errorf("create output directory: %w", err)
+		}
 	}
 
 	f, err := os.Create(outputPath)
